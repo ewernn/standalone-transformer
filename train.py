@@ -2,15 +2,27 @@ import math
 import torch
 import torch.nn.functional as F
 from transformer import TransformerLanguageModel
+from tokenizer import BPETokenizer
 
 # tokenizer
-def build_tokenizer(text):
-    chars = sorted(set(text))
-    vocab_size = len(chars)
-    stoi = {c: i for i,c in enumerate(chars)}
-    itos = {i: c for i,c in enumerate(chars)}
-    encode = lambda s: [stoi[c] for c in s]  # str -> List[int]
-    decode = lambda l: "".join(itos[i] for i in l)  # List[int] -> str
+def build_tokenizer():
+    """Load or train BPE tokenizer"""
+    import os
+    if os.path.exists('shakespeare_bpe_2k.json'):
+        print("Loading existing BPE tokenizer...")
+        tokenizer = BPETokenizer()
+        tokenizer.load('shakespeare_bpe_2k.json')
+    else:
+        print("Training new BPE tokenizer...")
+        with open('data/shakespeare.txt', 'r') as f:
+            text = f.read()
+        tokenizer = BPETokenizer(vocab_size=2000)
+        tokenizer.train(text)
+        tokenizer.save('shakespeare_bpe_2k.json')
+
+    vocab_size = len(tokenizer.vocab)
+    encode = tokenizer.encode
+    decode = tokenizer.decode
     return encode, decode, vocab_size
 
 # prepare data
@@ -73,7 +85,7 @@ def main():
     with open('data/shakespeare.txt', 'r', encoding='utf-8') as f:
         text = f.read()
 
-    encode, decode, vocab_size = build_tokenizer(text)
+    encode, decode, vocab_size = build_tokenizer()
 
     train_data, val_data = prepare_data(text, encode)
     
